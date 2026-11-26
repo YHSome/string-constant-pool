@@ -1,0 +1,48 @@
+name: self-test
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 语法检查（桥语言转译）
+        shell: pwsh
+        run: |
+          $files = @(
+            "M001/主程序.bridge",
+            "M001/常量扫描.bridge",
+            "M001/源码改写.bridge",
+            "M001/双栏界面.bridge",
+            "M001/自检.bridge",
+            "M002/主程序.bridge",
+            "M002/常量扫描.bridge",
+            "M002/源码改写.bridge",
+            "M002/双列表界面.bridge",
+            "M002/自检.bridge"
+          )
+          foreach ($file in $files) {
+            Write-Host "== $file"
+            python 桥/桥.py 检查 $file
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: 完整版自检
+        shell: pwsh
+        run: python 桥/桥.py 运行 M001/自检.bridge
+
+      - name: 轻量双列表自检
+        shell: pwsh
+        run: python 桥/桥.py 运行 M002/自检.bridge
